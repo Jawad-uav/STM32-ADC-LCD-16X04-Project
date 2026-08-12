@@ -1,0 +1,10 @@
+../Application/User/Core/lcd.c:13:13:delay_us	2
+../Application/User/Core/lcd.c:20:13:LCD_PulseEnable	1
+../Application/User/Core/lcd.c:29:13:LCD_Write4Bits	1
+../Application/User/Core/lcd.c:41:13:LCD_Write8Bits	1
+../Application/User/Core/lcd.c:47:6:LCD_SendCommand	1
+../Application/User/Core/lcd.c:54:6:LCD_SendData	1
+../Application/User/Core/lcd.c:61:6:LCD_Clear	1
+../Application/User/Core/lcd.c:67:6:LCD_SetCursor	2
+../Application/User/Core/lcd.c:73:6:LCD_Print	2
+../Application/User/Core/lcd.c:82:6:LCD_Init	1
