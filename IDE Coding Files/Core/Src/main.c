@@ -22,6 +22,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "lcd.h"
+#include <string.h>
+#include <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -56,12 +58,30 @@ static void MX_GPIO_Init(void);
 static void MX_ADC1_Init(void);
 static void MX_TIM4_Init(void);
 static void MX_USART1_UART_Init(void);
+
+
+
 /* USER CODE BEGIN PFP */
+
+void ADC_ReadValues(uint16_t *pa1_raw, uint16_t *pa0_raw);
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
+/* Rank 1 = ADC_CHANNEL_1 (PA1), Rank 2 = ADC_CHANNEL_0 (PA0) - matches
+ * the order they were configured in MX_ADC1_Init(). Continuous mode is
+ * already enabled, so HAL_ADC_Start() only needs to be called once. */
+void ADC_ReadValues(uint16_t *pa1_raw, uint16_t *pa0_raw)
+{
+    HAL_ADC_PollForConversion(&hadc1, HAL_MAX_DELAY);
+    *pa1_raw = HAL_ADC_GetValue(&hadc1);
+
+    HAL_ADC_PollForConversion(&hadc1, HAL_MAX_DELAY);
+    *pa0_raw = HAL_ADC_GetValue(&hadc1);
+}
+
 
 /* USER CODE END 0 */
 
@@ -109,15 +129,46 @@ int main(void)
   LCD_SetCursor(3, 0);
   LCD_Print("HAL 4-bit Mode");
 
+  char uart_msg[] = "Hello STM32 to World\r\n";
+  HAL_UART_Transmit(&huart1, (uint8_t *)uart_msg, strlen(uart_msg), HAL_MAX_DELAY);
+
+
+  HAL_ADC_Start(&hadc1);
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+
+	    uint16_t pa1_raw, pa0_raw;
+	    ADC_ReadValues(&pa1_raw, &pa0_raw);
+
+	    float pa0_volt = (pa0_raw * 3.3f) / 4095.0f;
+	    float pa1_volt = (pa1_raw * 3.3f) / 4095.0f;
+
+	    char temp[17], lcd_line[17];
+
+	    snprintf(temp, sizeof(temp), "PA0:%4u %4dmV", pa0_raw, (int)(pa0_volt * 1000));
+	    snprintf(lcd_line, sizeof(lcd_line), "%-16s", temp);
+	    LCD_SetCursor(2, 0);
+	    LCD_Print(lcd_line);
+
+	    snprintf(temp, sizeof(temp), "PA1:%4u %4dmV", pa1_raw, (int)(pa1_volt * 1000));
+	    snprintf(lcd_line, sizeof(lcd_line), "%-16s", temp);
+	    LCD_SetCursor(3, 0);
+	    LCD_Print(lcd_line);
+
+	    char uart_buf[64];
+	    int len = snprintf(uart_buf, sizeof(uart_buf),"PA0: %u (%.2fV)  PA1: %u (%.2fV)\r\n",pa0_raw, pa0_volt, pa1_raw, pa1_volt);
+	    HAL_UART_Transmit(&huart1, (uint8_t *)uart_buf, len, HAL_MAX_DELAY);
+
+	    HAL_Delay(2);
   }
   /* USER CODE END 3 */
 }
@@ -288,7 +339,7 @@ static void MX_USART1_UART_Init(void)
 
   /* USER CODE END USART1_Init 1 */
   huart1.Instance = USART1;
-  huart1.Init.BaudRate = 115200;
+  huart1.Init.BaudRate = 9600;
   huart1.Init.WordLength = UART_WORDLENGTH_8B;
   huart1.Init.StopBits = UART_STOPBITS_1;
   huart1.Init.Parity = UART_PARITY_NONE;
